@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#111214">
-<title>Loomverb | Audio Studio</title>
+<title>Loomverb | Browser Audio Studio</title>
 <style>
   :root {
     color-scheme: dark;
@@ -46,12 +46,16 @@
   .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 23px 0 9px; }
   .section-heading h2 { font-size: .73rem; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; }
   .section-note { color: var(--muted); font-size: .7rem; }
-  .range-download { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #9ec94f; border-radius: 7px; background: var(--accent); color: #14180d; cursor: pointer; font-size: .68rem; font-weight: 750; transition: .16s; }
+  .range-download { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #9ec94f; border-radius: 7px; background: var(--accent); color: #14180d; cursor: pointer; font-size: .68rem; font-weight: 750; white-space: nowrap; transition: .16s; }
   .range-download:hover { background: #d5ff7c; }
   .range-download:disabled { opacity: .55; cursor: wait; }
   .wave-wrap { position: relative; overflow: hidden; height: 112px; border: 1px solid var(--line); border-radius: 9px; background: #090a0b; touch-action: none; }
   #waveform { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-  .trim-times { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: .68rem; font-variant-numeric: tabular-nums; }
+  .trim-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+  .time-readout { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 7px; padding: 7px 9px; border: 1px solid #272a2e; border-radius: 7px; background: #0c0d0f; }
+  .time-readout span { overflow: hidden; color: var(--muted); font-size: .61rem; letter-spacing: .06em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+  .time-readout strong { color: #e5e7e9; font-family: "Segoe UI Mono", Consolas, monospace; font-size: .69rem; font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+  .time-readout.selected-time strong { color: var(--accent); }
   .transport-tools { display: flex; align-items: center; gap: 8px; }
   .utility-btn { padding: 6px 9px; font-size: .7rem; }
   .utility-btn.active, .mode-btn.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
@@ -117,6 +121,7 @@
     .header-mark { margin-top: 5px; font-size: .55rem; }
     .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .trim-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .transport-tools { flex-wrap: wrap; justify-content: flex-end; }
     .transport-tools .section-note { flex-basis: 100%; text-align: right; }
     .range-download { padding: 7px 8px; font-size: .62rem; }
@@ -132,8 +137,8 @@
 <body>
 <main class="container">
   <header>
-    <div><h1>Loomverb</h1><p>Audio processing, shaped in your browser. Nothing leaves your device.</p></div>
-    <span class="header-mark">Local audio studio</span>
+    <div><h1>Loomverb</h1><p>Browser audio workbench · Trim, shape, export.</p></div>
+    <span class="header-mark">Browser audio studio</span>
   </header>
 
   <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Choose an audio file">
@@ -152,13 +157,18 @@
     <div class="section-heading">
       <h2>Track range</h2>
       <div class="transport-tools">
-        <span class="section-note">Drag across to select · click to seek · drag edges to refine</span>
+        <span class="section-note">Drag to select · click to seek · edges refine · active FX tails export</span>
         <button class="utility-btn" id="loopBtn" type="button" aria-pressed="false">↻ Loop off</button>
-        <button class="range-download" id="downloadRangeBtn" type="button">↓ Download selection</button>
+        <button class="range-download" id="downloadRangeBtn" type="button">↓ Export selected WAV + tail</button>
       </div>
     </div>
     <div class="wave-wrap" id="waveWrap"><canvas id="waveform" aria-label="Full-track waveform. Drag across to select a range, click to seek, or drag an edge to refine the selection."></canvas></div>
-    <div class="trim-times"><span id="trimStartLabel">00:00.0</span><span id="playPositionLabel">00:00.0 / 00:00.0</span><span id="trimEndLabel">00:00.0</span></div>
+    <div class="trim-times">
+      <div class="time-readout"><span>Start</span><strong id="trimStartLabel">00:00.0</strong></div>
+      <div class="time-readout"><span>End</span><strong id="trimEndLabel">00:00.0</strong></div>
+      <div class="time-readout selected-time"><span>Selected</span><strong id="selectionDurationLabel">00:00.0</strong></div>
+      <div class="time-readout"><span>Playhead</span><strong id="playPositionLabel">00:00.0</strong></div>
+    </div>
 
     <div class="section-heading">
       <h2>Visualizer</h2><span class="section-note">Choose a display mode</span>
@@ -211,11 +221,11 @@
     <div class="actions">
       <button class="btn btn-play" id="playBtn" type="button">▶ Play</button>
       <button class="btn btn-bypass" id="bypassBtn" type="button" aria-pressed="false">Hold for original <span>(B)</span></button>
-      <button class="btn btn-download" id="downloadBtn" type="button">↓ Download selected WAV</button>
+      <button class="btn btn-download" id="downloadBtn" type="button">↓ Export selected WAV</button>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </section>
-  <footer>Built for creators · Zero server uploads · Space: play/pause · Hold B: original A/B</footer>
+  <footer>Local processing · No uploads · Space: play/pause · Hold B: original A/B</footer>
 </main>
 
 <script>
@@ -528,14 +538,19 @@ $('loopBtn').addEventListener('click', () => {
 });
 
 function formatTime(seconds) {
-  const safe = Math.max(0, seconds);
-  const minutes = Math.floor(safe / 60);
-  return `${String(minutes).padStart(2, '0')}:${(safe % 60).toFixed(1).padStart(4, '0')}`;
+  const tenths = Math.round(Math.max(0, Number(seconds) || 0) * 10);
+  const hours = Math.floor(tenths / 36000);
+  const minutes = hours ? Math.floor((tenths % 36000) / 600) : Math.floor(tenths / 600);
+  const wholeSeconds = Math.floor((tenths % 600) / 10);
+  const decimal = tenths % 10;
+  const clock = `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${decimal}`;
+  return hours ? `${hours}:${clock}` : clock;
 }
 function updateTrimLabels() {
   $('trimStartLabel').textContent = formatTime(trimStart);
   $('trimEndLabel').textContent = formatTime(trimEnd);
-  $('playPositionLabel').textContent = `Selected ${formatTime(trimEnd - trimStart)} · Playhead ${formatTime(currentPosition())}`;
+  $('selectionDurationLabel').textContent = formatTime(trimEnd - trimStart);
+  $('playPositionLabel').textContent = formatTime(currentPosition());
 }
 function resizeCanvas(canvas) {
   const rect = canvas.getBoundingClientRect();
@@ -769,46 +784,79 @@ window.addEventListener('keydown', setBypassFromKeyboard);
 window.addEventListener('keyup', (event) => { if (event.code === 'KeyB') setBypass(false); });
 window.addEventListener('blur', () => setBypass(false));
 
+function calculateEffectTailDuration(rate, sourceDuration) {
+  if (bypassActive) return 0;
+  const reverb = Number(reverbIn.value);
+  const reverbTail = reverb > .01 ? 2.8 * (.25 + .75 * Math.sqrt(reverb)) : 0;
+  const delayAmount = Number(delayIn.value);
+  const firstEcho = delayAmount * .65;
+  const feedback = delayAmount * .38;
+  let delayTail = 0;
+  if (firstEcho > .001 && feedback > 0 && feedback < 1) {
+    const repeats = Math.max(1, Math.ceil(Math.log(.001 / firstEcho) / Math.log(feedback)));
+    delayTail = Math.min(4, repeats * .37);
+  }
+  let tail = Math.max(reverbTail, delayTail);
+  if (!tail) return 0;
+  const fadeOutSeconds = Math.min(Number(fadeOutIn.value), sourceDuration) / rate;
+  if (fadeOutSeconds > tail) tail = Math.max(tail, Math.min(fadeOutSeconds, tail * 1.5));
+  return Math.min(4, tail);
+}
+
+function scheduleExportEnvelope(gain, contentDuration, tailDuration, rate, outputDuration) {
+  const fadeInDuration = Math.min(Number(fadeInIn.value) / rate, contentDuration);
+  const fadeOutDuration = Math.min(Number(fadeOutIn.value) / rate, contentDuration);
+  const fadeOutStart = fadeOutDuration > 0
+    ? contentDuration - fadeOutDuration
+    : (tailDuration > 0 ? contentDuration : outputDuration);
+  const fadeOutSpan = outputDuration - fadeOutStart;
+
+  if (fadeInDuration && fadeOutSpan > 0 && fadeInDuration > fadeOutStart) {
+    const intersection = fadeInDuration * outputDuration / (fadeInDuration + fadeOutSpan);
+    const peak = intersection / fadeInDuration;
+    gain.setValueAtTime(0, 0);
+    gain.linearRampToValueAtTime(peak, intersection);
+    gain.linearRampToValueAtTime(0, outputDuration);
+    return;
+  }
+
+  gain.setValueAtTime(fadeInDuration ? 0 : 1, 0);
+  if (fadeInDuration) gain.linearRampToValueAtTime(1, fadeInDuration);
+  if (fadeOutSpan > 0) {
+    gain.setValueAtTime(1, fadeOutStart);
+    gain.linearRampToValueAtTime(0, outputDuration);
+  }
+}
+
+function addOfflineAmbience(ctx, buffer, amount, destination, duration) {
+  if (!buffer || amount <= 0) return;
+  const source = ctx.createBufferSource(), gain = ctx.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  gain.gain.value = amount;
+  source.connect(gain).connect(destination);
+  source.start(0);
+  source.stop(duration);
+}
+
 async function downloadSelectedRange() {
   if (!audioBuffer) return;
   const downloadButtons = [downloadBtn, downloadRangeBtn];
   downloadButtons.forEach((button) => { button.disabled = true; });
-  statusEl.textContent = 'Rendering selected range to WAV…';
+  statusEl.textContent = 'Rendering selected WAV and active effect tail…';
   try {
     const rate = selectedPlaybackRate();
     const sourceDuration = trimEnd - trimStart;
-    const outputLength = Math.max(1, Math.ceil(sourceDuration / rate * audioBuffer.sampleRate));
+    const contentDuration = sourceDuration / rate;
+    const tailDuration = calculateEffectTailDuration(rate, sourceDuration);
+    const outputLength = Math.max(1, Math.ceil((contentDuration + tailDuration) * audioBuffer.sampleRate));
     const offline = new OfflineAudioContext(2, outputLength, audioBuffer.sampleRate);
     const nodes = buildGraph(offline, true);
     const outputDuration = outputLength / audioBuffer.sampleRate;
     if (!bypassActive) {
-      const fadeInDuration = Math.min(Number(fadeInIn.value) / rate, outputDuration);
-      const fadeOutDuration = Math.min(Number(fadeOutIn.value) / rate, outputDuration);
-      const fadeOutStart = outputDuration - fadeOutDuration;
-      if (fadeInDuration && fadeOutDuration && fadeInDuration > fadeOutStart) {
-        const intersection = outputDuration * fadeInDuration / (fadeInDuration + fadeOutDuration);
-        const peak = intersection / fadeInDuration;
-        nodes.master.gain.setValueAtTime(0, 0);
-        nodes.master.gain.linearRampToValueAtTime(peak, intersection);
-        nodes.master.gain.linearRampToValueAtTime(0, outputDuration);
-      } else {
-        nodes.master.gain.setValueAtTime(fadeInDuration ? 0 : 1, 0);
-        if (fadeInDuration) nodes.master.gain.linearRampToValueAtTime(1, fadeInDuration);
-        if (fadeOutDuration) {
-          nodes.master.gain.setValueAtTime(1, fadeOutStart);
-          nodes.master.gain.linearRampToValueAtTime(0, outputDuration);
-        }
-      }
-    }
-    if (!bypassActive && Number(rainIn.value) > 0 && rainNode) {
-      const source = offline.createBufferSource(), gain = offline.createGain();
-      source.buffer = rainNode.buffer; source.loop = true; gain.gain.value = Number(rainIn.value);
-      source.connect(gain).connect(nodes.master); source.start(0);
-    }
-    if (!bypassActive && Number(vinylIn.value) > 0 && vinylNode) {
-      const source = offline.createBufferSource(), gain = offline.createGain();
-      source.buffer = vinylNode.buffer; source.loop = true; gain.gain.value = Number(vinylIn.value);
-      source.connect(gain).connect(nodes.master); source.start(0);
+      scheduleExportEnvelope(nodes.master.gain, contentDuration, tailDuration, rate, outputDuration);
+      addOfflineAmbience(offline, rainNode && rainNode.buffer, Number(rainIn.value), nodes.master, contentDuration);
+      addOfflineAmbience(offline, vinylNode && vinylNode.buffer, Number(vinylIn.value), nodes.master, contentDuration);
     }
     if (!bypassActive && is8D) {
       const oscillator = offline.createOscillator(), depth = offline.createGain();
@@ -821,7 +869,10 @@ async function downloadSelectedRange() {
     const url = URL.createObjectURL(wavBlob), anchor = document.createElement('a');
     anchor.href = url; anchor.download = `${originalFileName} (Loomverb).wav`; anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    statusEl.textContent = `Download complete · ${formatTime(sourceDuration)} selected`;
+    const renderedTail = Math.max(0, outputDuration - contentDuration);
+    statusEl.textContent = renderedTail > 0
+      ? `WAV exported · ${formatTime(sourceDuration)} selected + ${formatTime(renderedTail)} effect tail`
+      : `WAV exported · ${formatTime(sourceDuration)} selected`;
   } catch (error) {
     statusEl.textContent = `Could not render WAV: ${error.message}`;
   } finally {
