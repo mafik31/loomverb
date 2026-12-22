@@ -113,12 +113,21 @@
   .btn-download:hover { background: #fff; }
   .btn-download:disabled { opacity: .48; cursor: wait; }
   .status { min-height: 19px; margin-top: 11px; color: var(--muted); font-size: .72rem; text-align: center; }
+  .credits { margin-top: 25px; padding: 18px; border: 1px solid var(--line); border-radius: 11px; background: linear-gradient(145deg, #17191c, #101113); }
+  .credits h2 { font-size: .73rem; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; }
+  .credits p { margin-top: 5px; color: var(--muted); font-size: .72rem; }
+  .credit-links { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+  .credit-link { display: flex; min-width: 180px; flex: 1; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-inset); color: var(--text); text-decoration: none; transition: border-color .16s, background .16s; }
+  .credit-link:hover { border-color: var(--accent); background: var(--accent-dim); }
+  .credit-label { color: var(--muted); font-size: .7rem; }
+  .credit-name { color: var(--accent); font-size: .77rem; font-weight: 650; }
   footer { margin-top: 25px; padding-top: 17px; border-top: 1px solid var(--line); color: #777b81; font-size: .68rem; text-align: center; }
   @media (max-width: 680px) {
     body { padding: 14px 10px; }
     .container { padding: 19px 15px; }
     header { align-items: flex-start; }
     .header-mark { margin-top: 5px; font-size: .55rem; }
+    .credit-link { min-width: 100%; }
     .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .trim-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -224,6 +233,16 @@
       <button class="btn btn-download" id="downloadBtn" type="button">↓ Export selected WAV</button>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+  <section class="credits" aria-labelledby="creditsTitle">
+    <h2 id="creditsTitle">Contributors</h2>
+    <p>Connect with the creator of this project.</p>
+    <div class="credit-links">
+      <div class="credit-link"><span class="credit-label">Discord</span><span class="credit-name">mavisgomtan</span></div>
+      <a class="credit-link" href="https://www.instagram.com/arap_sukri/" target="_blank" rel="noopener noreferrer">
+        <span class="credit-label">Instagram</span><span class="credit-name">arap_sukri ↗</span>
+      </a>
+    </div>
   </section>
   <footer>Local processing · No uploads · Space: play/pause · Hold B: original A/B</footer>
 </main>
